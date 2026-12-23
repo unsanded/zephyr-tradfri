@@ -1,0 +1,5 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_IKEA_MG21_REMOTE
+	select SOC_EFR32MG21A020F1024IM32

@@ -1,0 +1,30 @@
+/*
+ * Copyright (c) 2026 zephyr-tradfri contributors
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/pinctrl/silabs/xg21-pinctrl.h>
+
+&pinctrl {
+	/*
+	 * Default console UART on the module's free GPIOs (Series 2 DBUS
+	 * routing allows any signal on any pin):
+	 *   USART0_TX -> PC02 (module pin 15)
+	 *   USART0_RX -> PC03 (module pin 16)
+	 * Adjust to match your wiring; PA03/PA04 are best left for SWO/TDI.
+	 */
+	usart0_default: usart0_default {
+		group0 {
+			pins = <USART0_TX_PC2>;
+			drive-push-pull;
+			output-high;
+		};
+
+		group1 {
+			pins = <USART0_RX_PC3>;
+			input-enable;
+			silabs,input-filter;
+		};
+	};
+};

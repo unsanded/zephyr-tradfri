@@ -1,0 +1,11 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: zephyr-tradfri
+
+build:
+  settings:
+    # This repository root contains the boards/ folder, so adding it as a
+    # west module makes the tradfri_mgm210l board available to any build
+    # without passing -DBOARD_ROOT manually.
+    board_root: .

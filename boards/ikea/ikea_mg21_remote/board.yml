@@ -1,0 +1,9 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+boards:
+  - name: ikea_mg21_remote
+    full_name: IKEA EFR32MG21 remote PCB (unidentified 2-button model)
+    vendor: ikea
+    socs:
+      - name: efr32mg21a020f1024im32

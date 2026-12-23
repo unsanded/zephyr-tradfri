@@ -1,0 +1,20 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+identifier: tradfri_mgm210l
+name: IKEA TRADFRI MGM210L Zigbee module (EFR32MG21)
+type: mcu
+arch: arm
+ram: 96
+flash: 1024
+toolchain:
+  - zephyr
+  - gnuarmemb
+supported:
+  - counter
+  - gpio
+  - ieee802154
+  - nvs
+  - uart
+  - watchdog
+vendor: ikea

@@ -1,0 +1,19 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+identifier: ikea_mg21_remote
+name: IKEA EFR32MG21 remote PCB (unidentified 2-button model)
+type: mcu
+arch: arm
+ram: 96
+flash: 1024
+toolchain:
+  - zephyr
+  - gnuarmemb
+supported:
+  - counter
+  - gpio
+  - ieee802154
+  - nvs
+  - watchdog
+vendor: ikea
