@@ -1,0 +1,124 @@
+/*
+ * Copyright (c) 2026 zephyr-tradfri contributors
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+#include <silabs/xg21/efr32mg21a020f1024im32.dtsi>
+#include <silabs/xg21/clock-hfrcodpll.dtsi>
+#include "tradfri_mgm210l-pinctrl.dtsi"
+
+/ {
+	compatible = "ikea,tradfri-mgm210l", "silabs,efr32mg21";
+	model = "IKEA TRADFRI MGM210L Zigbee module";
+
+	chosen {
+		zephyr,console = &usart0;
+		zephyr,shell-uart = &usart0;
+		zephyr,uart-pipe = &usart0;
+		zephyr,flash = &flash0;
+		zephyr,sram = &sram0;
+		zephyr,ieee802154 = &ieee802154;
+		zephyr,openthread-counter = &protimer;
+		zephyr,code-partition = &slot0_partition;
+	};
+
+	aliases {
+		watchdog0 = &wdog0;
+	};
+};
+
+/*
+ * The MGM210L module carries a single 38.4 MHz crystal (HFXO) and no
+ * 32.768 kHz crystal, so all low-frequency clocks keep running from the
+ * internal LFRCO (the xg21.dtsi default; clock-lfxo.dtsi is deliberately
+ * not included). clock-hfrcodpll.dtsi locks the 80 MHz system clock to
+ * the HFXO and enables the HFXO for the radio.
+ *
+ * ctune is the HFXO tuning capacitor value; the default is a safe start,
+ * adjust per module if the radio is off-frequency.
+ */
+&hfxo {
+	status = "okay";
+	precision = <50>;
+	ctune = <140>;
+};
+
+&usart0 {
+	current-speed = <115200>;
+	pinctrl-0 = <&usart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&gpio {
+	status = "okay";
+};
+
+&gpioa {
+	status = "okay";
+};
+
+&gpioc {
+	status = "okay";
+};
+
+&gpiod {
+	status = "okay";
+};
+
+&rtcc0 {
+	prescaler = <1>;
+	status = "okay";
+};
+
+&wdog0 {
+	status = "okay";
+};
+
+&se {
+	status = "okay";
+};
+
+&ieee802154 {
+	hfxo = <&hfxo>;
+	status = "okay";
+};
+
+&protimer {
+	status = "okay";
+};
+
+&flash0 {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		/*
+		 * Default layout: the chip is fully erased and the application
+		 * is linked at 0x0 (the approach proven on this module by the
+		 * MG21DOOM project). The stock 16 KiB IKEA bootloader at 0x0 is
+		 * replaced. See doc/hardware.md for the variant that preserves
+		 * the stock bootloader and links the application at 0x4000.
+		 *
+		 * The USERDATA region at 0x0FE00000 (device model) is outside
+		 * the main flash and is not affected by a main flash erase.
+		 */
+		slot0_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x0 DT_SIZE_K(976)>;
+			label = "image-0";
+		};
+
+		/* 48 KiB at the end of flash for NVS/settings (network keys,
+		 * bindings, and other persistent stack data).
+		 */
+		storage_partition: partition@f4000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0xf4000 DT_SIZE_K(48)>;
+			label = "storage";
+		};
+	};
+};

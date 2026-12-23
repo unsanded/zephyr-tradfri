@@ -1,0 +1,5 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_TRADFRI_MGM210L
+	select SOC_EFR32MG21A020F1024IM32

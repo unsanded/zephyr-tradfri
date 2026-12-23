@@ -25,22 +25,44 @@ doc/hardware.md                Module pinout, memory map, flashing instructions
 doc/zigbee-plan.md             Analysis of Zigbee stack options on EFR32MG21
 ```
 
-## Status
+## Building
 
-- [x] Hardware research (MGM210L pinout, clocks, memory map)
-- [ ] Zephyr board definition for `tradfri_mgm210l` (in progress, see PRs)
-- [ ] Build verification of a basic sample (blinky / shell)
-- [ ] 802.15.4 radio bring-up
-- [ ] Zigbee stack decision (see `doc/zigbee-plan.md`)
-
-## Building (once board files land)
-
-The board is defined out-of-tree. Point Zephyr at this repository via
-`BOARD_ROOT`:
+The board is defined out-of-tree; point Zephyr at this repository via
+`BOARD_ROOT` (tested on Zephyr main, 4.5.99, with Zephyr SDK 1.0.1):
 
 ```sh
 west build -b tradfri_mgm210l <sample> -- -DBOARD_ROOT=$PWD
 ```
+
+The Silabs 802.15.4 radio driver needs precompiled RAIL/OpenThread libraries
+from the `hal_silabs` module. After `west update`, fetch them once:
+
+```sh
+west blobs fetch -l ".*librail_efr32xg21_gcc_release.*" -a hal_silabs
+west blobs fetch -l ".*libsl_openthread.a" -a hal_silabs
+```
+
+(Only needed for radio builds; plain `hello_world` needs no blobs.)
+
+### Verified builds
+
+| Sample | Result |
+|---|---|
+| `samples/hello_world` | OK — app links at `0x0` into the 976 KiB `slot0_partition` |
+| `samples/net/openthread/shell` | OK — full radio stack (RAIL, 802.15.4 driver, protimer, HFXO); 465 KiB flash, ~94/96 KiB RAM (tight) |
+| `samples/net/ieee802154/sniffer` | Fails on Zephyr main due to an **upstream** driver issue (unconditional OpenThread include); fails identically on the in-tree `slwrb4180a` reference board |
+
+Flashing uses `west flash -r jlink` (or `silabs_commander`, `openocd` — the
+latter needs a Series 2 capable OpenOCD fork). See `doc/hardware.md` for SWD
+wiring, flash layouts, and **back up the stock firmware before first erase**.
+
+## Status
+
+- [x] Hardware research (MGM210L pinout, clocks, memory map)
+- [x] Zephyr board definition for `tradfri_mgm210l` (build-verified)
+- [ ] On-hardware bring-up (console UART, SWD flash, backup/restore)
+- [ ] 802.15.4 radio smoke test (blocked by upstream driver issue)
+- [ ] Zigbee stack decision (see `doc/zigbee-plan.md`)
 
 ## References
 
