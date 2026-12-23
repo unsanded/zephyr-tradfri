@@ -21,8 +21,9 @@ with a J-Link or OpenOCD.
 
 ```
 zephyr/module.yml               West module definition (contributes boards/)
-boards/ikea/tradfri_mgm210l/   Out-of-tree Zephyr board definition (MGM210L)
-doc/hardware.md                Module pinout, memory map, flashing instructions
+boards/ikea/tradfri_mgm210l/   Board: TRADFRI MGM210L module (EFR32MG21)
+boards/ikea/ikea_mg21_remote/  Board: unidentified IKEA MG21 remote PCB
+doc/hardware.md                Module pinout, memory map, flashing, pyOCD setup
 doc/zigbee-plan.md             Analysis of Zigbee stack options on EFR32MG21
 ```
 
@@ -72,20 +73,24 @@ west blobs fetch -l ".*libsl_openthread.a" -a hal_silabs
 
 ### Verified builds
 
-| Sample | Result |
-|---|---|
-| `samples/hello_world` | OK — app links at `0x0` into the 976 KiB `slot0_partition` |
-| `samples/net/openthread/shell` | OK — full radio stack (RAIL, 802.15.4 driver, protimer, HFXO); 465 KiB flash, ~94/96 KiB RAM (tight) |
-| `samples/net/ieee802154/sniffer` | Fails on Zephyr main due to an **upstream** driver issue (unconditional OpenThread include); fails identically on the in-tree `slwrb4180a` reference board |
+| Sample | Board | Result |
+|---|---|---|
+| `samples/hello_world` | `tradfri_mgm210l` | OK — app links at `0x0` into the 976 KiB `slot0_partition` |
+| `samples/net/openthread/shell` | `tradfri_mgm210l` | OK — full radio stack (RAIL, 802.15.4 driver, protimer, HFXO); 465 KiB flash, ~94/96 KiB RAM (tight) |
+| `samples/hello_world` | `ikea_mg21_remote` | OK — plain (no console yet) and with a console-UART overlay proving the documented enable steps |
+| `samples/net/ieee802154/sniffer` | either | Fails on Zephyr main due to an **upstream** driver issue (unconditional OpenThread include); fails identically on the in-tree `slwrb4180a` reference board |
 
 Flashing uses `west flash -r jlink` (or `silabs_commander`, `openocd` — the
-latter needs a Series 2 capable OpenOCD fork). See `doc/hardware.md` for SWD
+latter needs a Series 2 capable OpenOCD fork, or `pyocd` once the Silabs MG21
+pack is installed — see `doc/hardware.md`). See `doc/hardware.md` for SWD
 wiring, flash layouts, and **back up the stock firmware before first erase**.
 
 ## Status
 
-- [x] Hardware research (MGM210L pinout, clocks, memory map)
+- [x] Hardware research (MGM210L pinout, clocks, memory map; RODRET E2201 chip ID)
 - [x] Zephyr board definition for `tradfri_mgm210l` (build-verified)
+- [x] Zephyr board definition for `ikea_mg21_remote` (build-verified; pinout pending PCB tracing)
+- [x] West module packaging (`zephyr/module.yml`, build-verified without `BOARD_ROOT`)
 - [ ] On-hardware bring-up (console UART, SWD flash, backup/restore)
 - [ ] 802.15.4 radio smoke test (blocked by upstream driver issue)
 - [ ] Zigbee stack decision (see `doc/zigbee-plan.md`)

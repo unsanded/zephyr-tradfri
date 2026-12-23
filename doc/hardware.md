@@ -157,6 +157,97 @@ The board routes **USART0 TX → PC02 (pin 15), RX → PC03 (pin 16)** at
 - Flashing custom firmware voids the warranty and can brick the module
   (recoverable over SWD with a backup).
 
+## Unidentified IKEA MG21 remote PCB (`ikea_mg21_remote`)
+
+A second board definition exists for a bare 2-button remote PCB (RODRET/SOMRIG
+family) whose exact model is **not yet identified**. It deliberately defines
+only verified facts — the SoC, SWD pins, flash layout, and the radio — and
+leaves buttons/LEDs/UART unset until the PCB is traced. Rename the board once
+the model is known.
+
+### What RODRET research established
+
+From [olvemaudal/rodret](https://github.com/olvemaudal/rodret) (unlocked and
+reflashed three factory units):
+
+- The **RODRET wireless dimmer E2201** (2-button) contains a bare
+  **EFR32MG21A010F1024IM32** (QFN32, Cortex-M33 r0p3, 1024 KB flash / 96 KB
+  RAM) — confirmed via DEVINFO on all three units. This is the **A010**
+  (10 dBm) die.
+- Factory units ship with the **debug port locked** (Secure Engine). Unlocking
+  requires the **DCI device-erase** command — destructive and one-way (IKEA's
+  signed firmware is not publicly available, so stock cannot be restored).
+  Check `Device erase: Enabled` first; if *Disabled*, the unit is permanently
+  locked. DEVINFO/EUI-64/calibration survive the erase.
+- The E2201 exposes **six labeled debug holes under the battery cover**
+  (GND/SWDIO/SWCLK/RESET among them) — no case opening needed. A PCB
+  with a soldered shield can and marked-out pads may be a different model or a
+  newer, debug-sabotaged revision.
+- Deep sleep (EM2/EM4) disables the debug port: hold RESET or press a button
+  while connecting, or connect under-reset.
+- The whole unlock + flash was done with **pyOCD + a CMSIS-DAP probe**; the
+  `Transfer error ... AHB-AP#2 ROM table` message pyOCD prints on MG21 is
+  **harmless** (the Secure Engine's AP refusing normal reads).
+
+### pyOCD setup for these PCBs
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install pyocd==0.45.1   # version used by the RODRET project
+
+# Device pack (flash algorithms + target definitions) — direct download,
+# verified HTTP 200 (12 MB):
+curl -LO https://www.silabs.com/documents/public/cmsis-packs/SiliconLabs.GeckoPlatform_EFR32MG21_DFP.2026.6.2.pack
+.venv/bin/pyocd pack install SiliconLabs.GeckoPlatform_EFR32MG21_DFP.2026.6.2.pack
+# or let pyOCD resolve it from the Keil index:
+.venv/bin/pyocd pack install GeckoPlatform_EFR32MG21_DFP
+
+.venv/bin/pyocd list --targets | grep -i mg21   # expect efr32mg21a010f1024im32 etc.
+```
+
+Then clone [olvemaudal/rodret](https://github.com/olvemaudal/rodret) and run
+`./unlock-and-blink.sh` (it checks lock status non-destructively first and
+prompts before erasing). Target name: `efr32mg21a010f1024im32`.
+
+Notes:
+- pyOCD has **no built-in Silabs targets**; the pack is mandatory. In this
+  project's sandbox the index-based install failed with an XML parse error
+  (possibly the sandbox proxy truncating large downloads) — on a normal
+  network, or with the manual `.pack` file, it may work; the RODRET project
+  proves pyOCD 0.45.1 + this pack works on real hardware.
+- Both boards' `board.cmake` now wire the pyOCD runner
+  (`west flash -r pyocd`, target `efr32mg21a010f1024im32`) once the pack is
+  installed.
+
+### Enabling a console on the remote PCB
+
+Verified working via a build overlay (Zephyr main 4.5.99):
+
+1. Edit `boards/ikea/ikea_mg21_remote/ikea_mg21_remote-pinctrl.dtsi`: uncomment
+   the `usart0_default` group and set the pins to the GPIOs your TX/RX pads
+   connect to.
+2. In `ikea_mg21_remote.dts`, enable `&usart0` with that pinctrl group and add
+   `zephyr,console = &usart0;` (and `zephyr,shell-uart`) to `/chosen`.
+3. Add `CONFIG_SERIAL=y`, `CONFIG_CONSOLE=y`, `CONFIG_UART_CONSOLE=y`.
+
+Alternative for logging without a UART: `CONFIG_LOG_BACKEND_SWO=y` outputs over
+SWO (PA03, part of the SWD header) — capture with J-Link SWO Viewer.
+
+### What is needed to complete this board
+
+- The model identity: silkscreen markings on the PCB, FCC ID, or the Zigbee
+  model identifier (if the device can be powered and paired once).
+- Photos of both PCB sides.
+- A continuity map: which MG21 GPIO each button, LED, and UART pad connects
+  to (multimeter from pad to chip pin; QFN32 pinout in the
+  [EFR32MG21 datasheet](https://www.silabs.com/documents/public/data-sheets/efr32mg21-datasheet.pdf)).
+- The crystal marking (e.g. `38.4` vs `39.0` MHz) — the board currently
+  assumes 38.4 MHz like the MGM210L module; override `&hfxo` and the DPLL
+  values if yours differs.
+
+With those, the board gets its buttons/LEDs/UART, the crystal fix if needed,
+and a proper model-based name.
+
 ## References
 
 - [basilfx/TRADFRI-Hacking](https://github.com/basilfx/TRADFRI-Hacking) —
@@ -165,6 +256,10 @@ The board routes **USART0 TX → PC02 (pin 15), RX → PC03 (pin 16)** at
   MGM210L (Series 2) hardware, memory map, OpenOCD and firmware notes
 - [MG21DOOM](https://github.com/marciopocebon/MG21DOOM) — custom firmware
   running on the MGM210L (full-erase, app at 0x0)
+- [olvemaudal/rodret](https://github.com/olvemaudal/rodret) — unlocking and
+  reflashing factory RODRET E2201 units (EFR32MG21A010F1024IM32) with pyOCD,
+  incl. the DCI unlock script
+- [AN1190 — EFR32 Series 2 Secure Debug](https://www.silabs.com/documents/public/application-notes/an1190-efr32-secure-debug.pdf)
 - [Silabs MGM210L datasheet](https://www.silabs.com/documents/public/data-sheets/mgm210l-datasheet.pdf)
 - [AN1303 — EFR32 SWD programming](https://www.silabs.com/documents/public/application-notes/an1303-efr32-dci-swd-programming.pdf)
   (lock/unlock, USERDATA access)

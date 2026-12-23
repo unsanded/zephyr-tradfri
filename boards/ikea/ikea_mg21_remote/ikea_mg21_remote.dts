@@ -1,0 +1,123 @@
+/*
+ * Copyright (c) 2026 zephyr-tradfri contributors
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Board definition for an unidentified IKEA 2-button remote PCB built around
+ * a bare Silicon Labs EFR32MG21 (QFN32) — RODRET/SOMRIG family. The exact
+ * model is not yet identified (see doc/hardware.md), so this board
+ * deliberately defines ONLY what is verified:
+ *
+ *   - the SoC itself (EFR32MG21, 1024 KB flash / 96 KB RAM)
+ *   - SWD on the fixed pins PA01 (SWCLK) / PA02 (SWDIO), RESETn
+ *   - flash/RAM layout and the 802.15.4 radio
+ *
+ * NOT defined (unknown until the PCB is traced): buttons, LEDs, UART pins,
+ * crystal frequency. See doc/hardware.md for how to add them. Rename this
+ * board once the model is identified.
+ */
+
+/dts-v1/;
+#include <silabs/xg21/efr32mg21a020f1024im32.dtsi>
+#include <silabs/xg21/clock-hfrcodpll.dtsi>
+#include "ikea_mg21_remote-pinctrl.dtsi"
+
+/ {
+	compatible = "ikea,mg21-remote", "silabs,efr32mg21";
+	model = "IKEA EFR32MG21 remote PCB (unidentified 2-button model)";
+
+	chosen {
+		zephyr,flash = &flash0;
+		zephyr,sram = &sram0;
+		zephyr,ieee802154 = &ieee802154;
+		zephyr,openthread-counter = &protimer;
+		zephyr,code-partition = &slot0_partition;
+		/* Intentionally no zephyr,console: the UART pad wiring on this
+		 * PCB has not been traced yet. See doc/hardware.md ("Enabling
+		 * a console") to add one once the pads are identified. */
+	};
+
+	aliases {
+		watchdog0 = &wdog0;
+	};
+};
+
+/*
+ * Crystal frequency is UNVERIFIED on this PCB. The xg21 default (and the
+ * DPLL settings in clock-hfrcodpll.dtsi) assume a 38.4 MHz HFXO, which is
+ * what the MGM210L module uses. Check the crystal marking on your PCB
+ * (e.g. "38.4" vs "39.0"); if it differs, override &hfxo clock-frequency
+ * and the DPLL m/n values in an application overlay, or include
+ * <silabs/xg21/clock-hfxo.dtsi> instead to run the system clock directly
+ * from the crystal.
+ */
+&hfxo {
+	status = "okay";
+	precision = <50>;
+	ctune = <140>;
+};
+
+&gpio {
+	status = "okay";
+};
+
+&gpioa {
+	status = "okay";
+};
+
+&gpiob {
+	status = "okay";
+};
+
+&gpioc {
+	status = "okay";
+};
+
+&gpiod {
+	status = "okay";
+};
+
+&rtcc0 {
+	prescaler = <1>;
+	status = "okay";
+};
+
+&wdog0 {
+	status = "okay";
+};
+
+&se {
+	status = "okay";
+};
+
+&ieee802154 {
+	hfxo = <&hfxo>;
+	status = "okay";
+};
+
+&protimer {
+	status = "okay";
+};
+
+&flash0 {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		/* Same default layout as tradfri_mgm210l: full erase, application
+		 * at 0x0, 48 KiB storage at the end. The stock IKEA bootloader
+		 * (if present) is replaced; back up flash over SWD first. */
+		slot0_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x0 DT_SIZE_K(976)>;
+			label = "image-0";
+		};
+
+		storage_partition: partition@f4000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0xf4000 DT_SIZE_K(48)>;
+			label = "storage";
+		};
+	};
+};

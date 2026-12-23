@@ -1,0 +1,49 @@
+/*
+ * Copyright (c) 2026 zephyr-tradfri contributors
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Pinctrl template for the unidentified IKEA MG21 remote PCB.
+ *
+ * Nothing is enabled here yet: the UART/button/LED pad wiring on this PCB
+ * has not been traced. To enable a console UART once you know which pads
+ * are TX/RX:
+ *
+ *   1. Uncomment the usart0_default group below and set the pins to the
+ *      GPIOs your TX/RX pads connect to (Series 2 DBUS routing allows any
+ *      peripheral signal on any GPIO; valid macros are in
+ *      <zephyr/dt-bindings/pinctrl/silabs/xg21-pinctrl.h>, e.g.
+ *      USART0_TX_PC2, USART0_RX_PD0).
+ *   2. In ikea_mg21_remote.dts, enable the UART and select it as console:
+ *
+ *        &usart0 {
+ *            current-speed = <115200>;
+ *            pinctrl-0 = <&usart0_default>;
+ *            pinctrl-names = "default";
+ *            status = "okay";
+ *        };
+ *
+ *      and add to /chosen: zephyr,console = &usart0; zephyr,shell-uart = &usart0;
+ *   3. Add CONFIG_SERIAL=y, CONFIG_CONSOLE=y and CONFIG_UART_CONSOLE=y to
+ *      the defconfig or your application's prj.conf.
+ */
+
+#include <zephyr/dt-bindings/pinctrl/silabs/xg21-pinctrl.h>
+
+&pinctrl {
+	/*
+	usart0_default: usart0_default {
+		group0 {
+			pins = <USART0_TX_PC2>;   // TODO: set to your traced TX pad
+			drive-push-pull;
+			output-high;
+		};
+
+		group1 {
+			pins = <USART0_RX_PC3>;   // TODO: set to your traced RX pad
+			input-enable;
+			silabs,input-filter;
+		};
+	};
+	*/
+};

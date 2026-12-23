@@ -1,0 +1,8 @@
+# Copyright (c) 2026 zephyr-tradfri contributors
+# SPDX-License-Identifier: Apache-2.0
+
+CONFIG_ARM_MPU=y
+CONFIG_GPIO=y
+CONFIG_USE_DT_CODE_PARTITION=y
+# No CONFIG_SERIAL/CONFIG_CONSOLE/CONFIG_UART_CONSOLE yet: no console UART
+# is defined until the PCB's UART pads are traced (see doc/hardware.md).
