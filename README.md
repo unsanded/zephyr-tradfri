@@ -20,6 +20,7 @@ with a J-Link or OpenOCD.
 ## Repository layout
 
 ```
+zephyr/module.yml               West module definition (contributes boards/)
 boards/ikea/tradfri_mgm210l/   Out-of-tree Zephyr board definition (MGM210L)
 doc/hardware.md                Module pinout, memory map, flashing instructions
 doc/zigbee-plan.md             Analysis of Zigbee stack options on EFR32MG21
@@ -27,12 +28,37 @@ doc/zigbee-plan.md             Analysis of Zigbee stack options on EFR32MG21
 
 ## Building
 
-The board is defined out-of-tree; point Zephyr at this repository via
-`BOARD_ROOT` (tested on Zephyr main, 4.5.99, with Zephyr SDK 1.0.1):
+The samples are Zephyr's own (`samples/...` in the zephyr repo); you build
+them against this board. Two ways to wire this repository into your build:
+
+### As a west module (recommended)
+
+This repo is a Zephyr west module (`zephyr/module.yml` contributes its
+`boards/` folder). Add it to your application manifest's `west.yml`:
+
+```yaml
+manifest:
+  projects:
+    - name: zephyr-tradfri
+      url: https://github.com/unsanded/zephyr-tradfri
+      revision: main
+      path: modules/zephyr-tradfri
+```
+
+Then `west update` and build any Zephyr sample — no extra flags needed:
+
+```sh
+west build -b tradfri_mgm210l samples/hello_world
+west build -b tradfri_mgm210l samples/net/openthread/shell
+```
+
+### Via BOARD_ROOT (alternative)
 
 ```sh
 west build -b tradfri_mgm210l <sample> -- -DBOARD_ROOT=$PWD
 ```
+
+Both tested on Zephyr main (4.5.99) with Zephyr SDK 1.0.1.
 
 The Silabs 802.15.4 radio driver needs precompiled RAIL/OpenThread libraries
 from the `hal_silabs` module. After `west update`, fetch them once:
